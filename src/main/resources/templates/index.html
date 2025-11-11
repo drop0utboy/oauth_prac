@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Google OAuth Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    body { padding: 24px; }
+    .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+    pre { background: #f8f9fa; padding: 12px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="mb-4">Google OAuth 로그인 데모</h1>
+
+    <!-- 액션 버튼들 -->
+    <div class="d-flex gap-2 mb-4">
+      <!-- 로그인 시작: 스프링 시큐리티가 구글로 보냄 -->
+      <a class="btn btn-primary" href="/oauth2/authorization/google">
+        구글로 로그인
+      </a>
+
+      <!-- 로그아웃: 개발 편의상 CSRF 비활성화 상태라 바로 POST 가능 -->
+      <form action="/logout" method="post" style="display:inline;">
+        <button type="submit" class="btn btn-outline-secondary">로그아웃</button>
+      </form>
+
+      <!-- 내 정보 확인 -->
+      <button id="btnMe" class="btn btn-success">내 정보 불러오기</button>
+    </div>
+
+    <!-- 사용자 카드 -->
+    <div id="userCard" class="card d-none mb-3">
+      <div class="card-body d-flex align-items-center gap-3">
+        <img id="avatar" class="avatar" src="" alt="avatar" />
+        <div>
+          <div class="fw-bold" id="name">-</div>
+          <div id="email" class="text-muted">-</div>
+          <div><small>ID: <span id="uid">-</span></small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JSON raw -->
+    <h5>Raw /auth/me</h5>
+    <pre id="raw">클릭: [내 정보 불러오기]</pre>
+
+    <hr/>
+    <p class="text-secondary">
+      콜백 URI가 <code>http://localhost:8080/login/oauth2/code/google</code> 로
+      <strong>Google Cloud Console</strong>에 등록되어 있어야 합니다.
+    </p>
+  </div>
+
+  <script>
+    async function fetchMe() {
+      const res = await fetch('/auth/me', { credentials: 'include' });
+      const data = await res.json();
+      document.getElementById('raw').textContent = JSON.stringify(data, null, 2);
+
+      const card = document.getElementById('userCard');
+      if (data.authenticated) {
+        document.getElementById('name').textContent  = data.name ?? '(no name)';
+        document.getElementById('email').textContent = data.email ?? '(no email)';
+        document.getElementById('uid').textContent   = String(data.app_user_id ?? '-');
+        const pic = data.picture;
+        if (pic) {
+          document.getElementById('avatar').src = pic;
+          document.getElementById('avatar').alt = data.name ?? 'avatar';
+        }
+        card.classList.remove('d-none');
+      } else {
+        card.classList.add('d-none');
+      }
+    }
+    document.getElementById('btnMe').addEventListener('click', fetchMe);
+  </script>
+</body>
+</html>
